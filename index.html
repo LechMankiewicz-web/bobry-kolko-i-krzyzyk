@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kółko i krzyżyk – mecz do 3 zwycięstw</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d8dde8;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --win: #dcfce7;
+      --win-border: #22c55e;
+      --x: #2563eb;
+      --o: #e11d48;
+      --shadow: 0 14px 35px rgba(30, 41, 59, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #f8fafc, var(--bg));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: min(94vw, 720px);
+      background: var(--card);
+      border: 1px solid #e8ebf1;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 4vw, 32px);
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 18px;
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .setting {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .setting label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .choice-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .choice-btn, select, .main-btn, .secondary-btn {
+      font: inherit;
+    }
+
+    .choice-btn {
+      border: 2px solid var(--border);
+      background: white;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-weight: 800;
+      min-width: 54px;
+    }
+
+    .choice-btn.active {
+      border-color: var(--accent);
+      background: #eff6ff;
+      color: var(--accent-dark);
+    }
+
+    select {
+      width: 100%;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: white;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      background: #111827;
+      color: white;
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+
+    .score-side {
+      text-align: center;
+    }
+
+    .score-side strong {
+      display: block;
+      font-size: clamp(1.6rem, 5vw, 2.3rem);
+      line-height: 1;
+      margin-top: 4px;
+    }
+
+    .score-label {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+
+    .score-divider {
+      color: #94a3b8;
+      font-weight: 800;
+    }
+
+    .status {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 14px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      font-weight: 800;
+      font-size: clamp(1rem, 3.5vw, 1.22rem);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .board {
+      width: min(86vw, 430px);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: clamp(7px, 2vw, 11px);
+    }
+
+    .cell {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      background: #ffffff;
+      font-size: clamp(3rem, 16vw, 6.4rem);
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .cell:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #9ca3af;
+      background: #f8fafc;
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .cell.x { color: var(--x); }
+    .cell.o { color: var(--o); }
+
+    .cell.win {
+      background: var(--win);
+      border-color: var(--win-border);
+      animation: pulse 0.75s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.045); }
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .main-btn, .secondary-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 18px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .main-btn {
+      color: white;
+      background: var(--accent);
+    }
+
+    .main-btn:hover { background: var(--accent-dark); }
+
+    .secondary-btn {
+      color: var(--text);
+      background: #e5e7eb;
+    }
+
+    .secondary-btn:hover { background: #d1d5db; }
+
+    .hidden { display: none !important; }
+
+    .match-result {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 16px 0 0;
+    }
+
+    #confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      opacity: 0.95;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translate3d(var(--drift), 110vh, 0) rotate(900deg);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body { padding: 10px; align-items: flex-start; }
+      .app { margin-top: 8px; border-radius: 18px; }
+      .settings { grid-template-columns: 1fr; }
+      .board { width: min(92vw, 390px); }
+      .cell { border-radius: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="confetti" aria-hidden="true"></div>
+
+  <main class="app">
+    <h1>Kółko i krzyżyk</h1>
+
+    <section class="settings" aria-label="Ustawienia gry">
+      <div class="setting">
+        <label>Twój symbol</label>
+        <div class="choice-row">
+          <button class="choice-btn active" data-symbol="X" type="button">X</button>
+          <button class="choice-btn" data-symbol="O" type="button">O</button>
+        </div>
+      </div>
+
+      <div class="setting">
+        <label for="difficulty">Poziom komputera</label>
+        <select id="difficulty">
+          <option value="easy">Łatwy</option>
+          <option value="medium" selected>Średni</option>
+          <option value="hard">Trudny</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="scoreboard" aria-label="Wynik meczu">
+      <div class="score-side">
+        <span class="score-label">Gracz</span>
+        <strong id="playerScore">0</strong>
+      </div>
+      <div class="score-divider">:</div>
+      <div class="score-side">
+        <span class="score-label">Komputer</span>
+        <strong id="computerScore">0</strong>
+      </div>
+    </section>
+
+    <div id="status" class="status" aria-live="polite">Twój ruch</div>
+
+    <section id="board" class="board" aria-label="Plansza do gry">
+      <button class="cell" data-index="0" aria-label="Pole 1"></button>
+      <button class="cell" data-index="1" aria-label="Pole 2"></button>
+      <button class="cell" data-index="2" aria-label="Pole 3"></button>
+      <button class="cell" data-index="3" aria-label="Pole 4"></button>
+      <button class="cell" data-index="4" aria-label="Pole 5"></button>
+      <button class="cell" data-index="5" aria-label="Pole 6"></button>
+      <button class="cell" data-index="6" aria-label="Pole 7"></button>
+      <button class="cell" data-index="7" aria-label="Pole 8"></button>
+      <button class="cell" data-index="8" aria-label="Pole 9"></button>
+    </section>
+
+    <div id="matchResult" class="match-result hidden"></div>
+
+    <div class="controls">
+      <button id="newMatchBtn" class="secondary-btn" type="button">Nowa gra</button>
+      <button id="playAgainBtn" class="main-btn hidden" type="button">Zagraj ponownie</button>
+    </div>
+
+    <p class="note">Mecz trwa do trzech zwycięstw. Remis nie daje punktu.</p>
+  </main>
+
+  <script>
+    const WINNING_LINES = [
+      [0,1,2], [3,4,5], [6,7,8],
+      [0,3,6], [1,4,7], [2,5,8],
+      [0,4,8], [2,4,6]
+    ];
+
+    const cells = [...document.querySelectorAll(".cell")];
+    const statusEl = document.getElementById("status");
+    const playerScoreEl = document.getElementById("playerScore");
+    const computerScoreEl = document.getElementById("computerScore");
+    const difficultyEl = document.getElementById("difficulty");
+    const symbolButtons = [...document.querySelectorAll("[data-symbol]")];
+    const newMatchBtn = document.getElementById("newMatchBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const matchResultEl = document.getElementById("matchResult");
+    const confettiEl = document.getElementById("confetti");
+
+    let board = Array(9).fill("");
+    let playerSymbol = "X";
+    let computerSymbol = "O";
+    let playerScore = 0;
+    let computerScore = 0;
+    let roundNumber = 1;
+    let currentTurn = "player";
+    let roundOver = false;
+    let matchOver = false;
+    let computerTimer = null;
+
+    symbolButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (playerScore > 0 || computerScore > 0 || board.some(Boolean)) {
+          const ok = confirm("Zmiana symbolu rozpocznie nowy mecz. Kontynuować?");
+          if (!ok) return;
+        }
+        symbolButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        playerSymbol = btn.dataset.symbol;
+        computerSymbol = playerSymbol === "X" ? "O" : "X";
+        startNewMatch();
+      });
+    });
+
+    difficultyEl.addEventListener("change", () => {
+      if (playerScore > 0 || computerScore > 0 || board.some(Boolean)) {
+        const ok = confirm("Zmiana poziomu rozpocznie nowy mecz. Kontynuować?");
+        if (!ok) {
+          difficultyEl.value = difficultyEl.dataset.previous || "medium";
+          return;
+        }
+      }
+      difficultyEl.dataset.previous = difficultyEl.value;
+      startNewMatch();
+    });
+    difficultyEl.dataset.previous = difficultyEl.value;
+
+    cells.forEach(cell => {
+      cell.addEventListener("click", () => {
+        const index = Number(cell.dataset.index);
+        if (matchOver || roundOver || currentTurn !== "player" || board[index]) return;
+        makeMove(index, playerSymbol);
+        const result = checkResult();
+        if (result) {
+          finishRound(result);
+        } else {
+          currentTurn = "computer";
+          updateStatus("Ruch komputera…");
+          updateCellAvailability();
+          computerTimer = setTimeout(computerMove, 650);
+        }
+      });
+    });
+
+    newMatchBtn.addEventListener("click", startNewMatch);
+    playAgainBtn.addEventListener("click", startNewMatch);
+
+    function startNewMatch() {
+      clearTimeout(computerTimer);
+      playerScore = 0;
+      computerScore = 0;
+      roundNumber = 1;
+      matchOver = false;
+      matchResultEl.classList.add("hidden");
+      playAgainBtn.classList.add("hidden");
+      updateScore();
+      startRound();
+    }
+
+    function startRound() {
+      clearTimeout(computerTimer);
+      board = Array(9).fill("");
+      roundOver = false;
+      cells.forEach(cell => {
+        cell.textContent = "";
+        cell.className = "cell";
+      });
+
+      // Zawodnicy rozpoczynają kolejne rundy na zmianę.
+      currentTurn = roundNumber % 2 === 1 ? "player" : "computer";
+
+      if (currentTurn === "player") {
+        updateStatus(`Runda ${roundNumber}. Twój ruch.`);
+        updateCellAvailability();
+      } else {
+        updateStatus(`Runda ${roundNumber}. Komputer zaczyna…`);
+        updateCellAvailability();
+        computerTimer = setTimeout(computerMove, 750);
+      }
+    }
+
+    function makeMove(index, symbol) {
+      board[index] = symbol;
+      const cell = cells[index];
+      cell.textContent = symbol;
+      cell.classList.add(symbol.toLowerCase());
+      cell.setAttribute("aria-label", `Pole ${index + 1}: ${symbol}`);
+    }
+
+    function computerMove() {
+      if (roundOver || matchOver) return;
+
+      const available = getAvailableMoves(board);
+      if (!available.length) return;
+
+      let index;
+      const difficulty = difficultyEl.value;
+
+      if (difficulty === "easy") {
+        index = randomChoice(available);
+      } else if (difficulty === "medium") {
+        index = getMediumMove();
+      } else {
+        index = getBestMove();
+      }
+
+      makeMove(index, computerSymbol);
+      const result = checkResult();
+
+      if (result) {
+        finishRound(result);
+      } else {
+        currentTurn = "player";
+        updateStatus("Twój ruch");
+        updateCellAvailability();
+      }
+    }
+
+    function getMediumMove() {
+      // Najpierw spróbuj wygrać.
+      const winningMove = findImmediateMove(computerSymbol);
+      if (winningMove !== null) return winningMove;
+
+      // Potem zablokuj gracza.
+      const blockingMove = findImmediateMove(playerSymbol);
+      if (blockingMove !== null) return blockingMove;
+
+      // Preferuj środek, potem rogi, potem pozostałe pola.
+      if (!board[4]) return 4;
+      const corners = [0,2,6,8].filter(i => !board[i]);
+      if (corners.length) return randomChoice(corners);
+
+      return randomChoice(getAvailableMoves(board));
+    }
+
+    function findImmediateMove(symbol) {
+      for (const index of getAvailableMoves(board)) {
+        const copy = [...board];
+        copy[index] = symbol;
+        if (getWinner(copy)?.symbol === symbol) return index;
+      }
+      return null;
+    }
+
+    function getBestMove() {
+      let bestScore = -Infinity;
+      let bestMoves = [];
+
+      for (const index of getAvailableMoves(board)) {
+        board[index] = computerSymbol;
+        const score = minimax(board, false, 0);
+        board[index] = "";
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMoves = [index];
+        } else if (score === bestScore) {
+          bestMoves.push(index);
+        }
+      }
+
+      return randomChoice(bestMoves);
+    }
+
+    function minimax(state, isMaximizing, depth) {
+      const winner = getWinner(state);
+      if (winner) {
+        if (winner.symbol === computerSymbol) return 10 - depth;
+        if (winner.symbol === playerSymbol) return depth - 10;
+      }
+      if (!getAvailableMoves(state).length) return 0;
+
+      if (isMaximizing) {
+        let best = -Infinity;
+        for (const index of getAvailableMoves(state)) {
+          state[index] = computerSymbol;
+          best = Math.max(best, minimax(state, false, depth + 1));
+          state[index] = "";
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const index of getAvailableMoves(state)) {
+          state[index] = playerSymbol;
+          best = Math.min(best, minimax(state, true, depth + 1));
+          state[index] = "";
+        }
+        return best;
+      }
+    }
+
+    function checkResult() {
+      const winner = getWinner(board);
+      if (winner) return winner;
+      if (board.every(Boolean)) return { symbol: "draw", line: [] };
+      return null;
+    }
+
+    function getWinner(state) {
+      for (const line of WINNING_LINES) {
+        const [a,b,c] = line;
+        if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+          return { symbol: state[a], line };
+        }
+      }
+      return null;
+    }
+
+    function finishRound(result) {
+      roundOver = true;
+      updateCellAvailability();
+
+      if (result.symbol === "draw") {
+        updateStatus("Remis! Nikt nie otrzymuje punktu.");
+      } else {
+        result.line.forEach(i => cells[i].classList.add("win"));
+
+        if (result.symbol === playerSymbol) {
+          playerScore++;
+          updateStatus("Wygrywasz rundę!");
+          launchConfetti(75);
+        } else {
+          computerScore++;
+          updateStatus("Komputer wygrywa rundę.");
+        }
+        updateScore();
+      }
+
+      if (playerScore === 3 || computerScore === 3) {
+        matchOver = true;
+        setTimeout(finishMatch, 850);
+      } else {
+        roundNumber++;
+        setTimeout(startRound, 1500);
+      }
+    }
+
+    function finishMatch() {
+      roundOver = true;
+      updateCellAvailability();
+
+      if (playerScore === 3) {
+        updateStatus("Wygrywasz cały mecz!");
+        matchResultEl.textContent = "Brawo! Zwycięstwo 3 : " + computerScore;
+        launchConfetti(160);
+      } else {
+        updateStatus("Komputer wygrywa mecz.");
+        matchResultEl.textContent = "Wynik meczu: " + playerScore + " : 3";
+      }
+
+      matchResultEl.classList.remove("hidden");
+      playAgainBtn.classList.remove("hidden");
+    }
+
+    function updateCellAvailability() {
+      cells.forEach((cell, index) => {
+        cell.disabled =
+          matchOver ||
+          roundOver ||
+          currentTurn !== "player" ||
+          Boolean(board[index]);
+      });
+    }
+
+    function updateStatus(message) {
+      statusEl.textContent = message;
+    }
+
+    function updateScore() {
+      playerScoreEl.textContent = playerScore;
+      computerScoreEl.textContent = computerScore;
+    }
+
+    function getAvailableMoves(state) {
+      return state
+        .map((value, index) => value ? null : index)
+        .filter(index => index !== null);
+    }
+
+    function randomChoice(array) {
+      return array[Math.floor(Math.random() * array.length)];
+    }
+
+    function launchConfetti(amount) {
+      const colors = ["#2563eb", "#e11d48", "#f59e0b", "#22c55e", "#8b5cf6", "#06b6d4"];
+
+      for (let i = 0; i < amount; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2.2 + Math.random() * 2.2) + "s";
+        piece.style.animationDelay = (Math.random() * 0.35) + "s";
+        piece.style.setProperty("--drift", ((Math.random() - 0.5) * 240) + "px");
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+        confettiEl.appendChild(piece);
+
+        setTimeout(() => piece.remove(), 5000);
+      }
+    }
+
+    startNewMatch();
+  </script>
+</body>
+</html>
